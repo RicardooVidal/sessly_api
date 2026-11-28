@@ -67,6 +67,20 @@ class TelescopeAccessTest extends TestCase
         $this->get($url)->assertForbidden()->assertSeeText('Não autorizado');
     }
 
+    #[Test, TestDox('Deve redirecionar a sessão para o caminho do Telescope configurado em produção')]
+    public function redirecionaParaCaminhoDeProducao(): void
+    {
+        config(['telescope.path' => 'backend/telescope']);
+        Gate::define('viewTelescope', fn (User $user) => true);
+        $this->actingAs(new User, 'sanctum');
+
+        $url = $this->withToken('test-token')->postJson('/api/telescope-access')
+            ->assertOk()->json('url');
+
+        $this->get($url)->assertRedirect('/backend/telescope')
+            ->assertSessionHas('telescope_token', 'test-token');
+    }
+
     #[Test, TestDox('Deve negar acesso quando o código temporário estiver expirado')]
     public function erroCodigoExpirado(): void
     {

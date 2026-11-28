@@ -40,12 +40,12 @@ precisa se conectar ao banco ou ao Redis.
 ### Roteamento e autenticação
 
 - O frontend usa `/telescope` para solicitar acesso com o token Sanctum.
-- O backend precisa receber `/api/telescope-access`, `/telescope-access/*`
-  e `/telescope`, incluindo `/telescope/telescope-api/*`.
-- Se frontend e backend compartilham o mesmo domínio, configure caminhos
-  distintos para os dois painéis ou um domínio próprio para a API: ambos
-  usam `/telescope` por padrão. Ajustar apenas o Dockerfile não resolve
-  esse conflito no proxy.
+- Em produção, configure `TELESCOPE_PATH=backend/telescope`, como no
+  `.env.production.example` do ambiente.
+- O backend recebe `/api/telescope-access`, `/telescope-access/*` e
+  `/backend/telescope`, incluindo `/backend/telescope/telescope-api/*`.
+- O frontend continua recebendo `/telescope`. O Caddy preserva os caminhos
+  enviados ao backend usando `handle`, sem remover prefixos.
 - O usuário precisa ser autorizado pelo gate `viewTelescope`.
 - A versão instalada do Telescope embute seus arquivos CSS e JavaScript na
   página; não é necessário publicar assets em `public/vendor/telescope`.
@@ -53,3 +53,33 @@ precisa se conectar ao banco ou ao Redis.
 O Compose de produção deve apontar seus contextos de build e o volume
 `public` do Nginx para os diretórios usados no servidor. No arquivo atual,
 esses caminhos são `../api` e `../frontend`; confira-os ao montar o pacote.
+
+### Aplicar o roteamento no servidor
+
+O ambiente contém `nginx/Caddyfile` e `docker-compose.caddy.yaml` com os
+aliases `sessly-api` e `sessly-frontend` na rede `proxy`.
+
+Se o Caddy já está instalado em um Compose separado, copie o conteúdo de
+`nginx/Caddyfile` para o `Caddyfile` montado por esse serviço. O Compose
+existente pode continuar montando `./Caddyfile:/etc/caddy/Caddyfile:ro`.
+Não é necessário iniciar um segundo Caddy.
+
+Na pasta desse Compose, valide e recarregue a configuração:
+
+```bash
+docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Na pasta do Compose da aplicação, adicione
+`TELESCOPE_PATH=backend/telescope` ao `.env.production` e recrie os serviços
+para carregar a variável atualizada (reiniciar apenas não atualiza o ambiente):
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yaml up -d --force-recreate api queue-worker scheduler
+docker compose --env-file .env.production -f docker-compose.prod.yaml exec api php artisan config:clear
+docker compose --env-file .env.production -f docker-compose.prod.yaml exec api php artisan route:clear
+```
+
+O acesso começa em `http://10.0.1.15/telescope` e termina no painel em
+`http://10.0.1.15/backend/telescope` após a validação da sessão.
