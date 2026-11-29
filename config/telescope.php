@@ -18,6 +18,8 @@ return [
 
     'enabled' => env('TELESCOPE_ENABLED', true),
 
+    'record_all' => env('TELESCOPE_RECORD_ALL', false),
+
     /*
     |--------------------------------------------------------------------------
     | Telescope Domain

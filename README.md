@@ -39,6 +39,12 @@ precisa se conectar ao banco ou ao Redis.
 
 ### Roteamento e autenticação
 
+Para registrar todas as categorias também em produção, configure
+`TELESCOPE_RECORD_ALL=true`. Com a opção desativada, fora do ambiente local
+o filtro aceita somente exceções reportáveis, requisições e jobs com falha,
+tarefas agendadas e entradas com tags monitoradas. As opções de cada watcher,
+incluindo os métodos HTTP ignorados, continuam sendo respeitadas.
+
 - O frontend usa `/telescope` para solicitar acesso com o token Sanctum.
 - Em produção, configure `TELESCOPE_PATH=backend/telescope`, como no
   `.env.production.example` do ambiente.
